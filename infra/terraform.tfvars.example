@@ -1,0 +1,8 @@
+# Copia a terraform.tfvars (ignorado por Git) y rellena.
+subscription_id = "00000000-0000-0000-0000-000000000000" # az account show --query id -o tsv
+admin_ip_cidr   = "203.0.113.10/32"                      # curl -4 -s https://ifconfig.me  → añade /32
+
+# Secretos: NO se escriben a mano. Se generan con el comando openssl del README,
+# que los añade al final de terraform.tfvars sin mostrarlos en pantalla:
+# db_admin_password, db_retales_password, db_materiales_password,
+# retales_secret_key, materiales_secret_key, service_token, django_superuser_password

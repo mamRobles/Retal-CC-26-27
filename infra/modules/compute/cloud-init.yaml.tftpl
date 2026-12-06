@@ -1,0 +1,48 @@
+#cloud-config
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - jq
+
+# Swap de 2 GB: con 1 GiB de RAM, tres procesos Python lo necesitan.
+swap:
+  filename: /swapfile
+  size: 2147483648
+  maxsize: 2147483648
+
+write_files:
+  # Configuración NO secreta. Los secretos los añade start.sh desde el Key Vault.
+  - path: /opt/retales/config.env
+    permissions: "0600"
+    content: |
+      IDENTITY_CLIENT_ID=${identity_client_id}
+      APP_FQDN=${app_fqdn}
+      DB_HOST=${db_host}
+      DB_ADMIN_USER=${db_admin_user}
+      RETALES_DB_NAME=${retales_db_name}
+      MATERIALES_DB_NAME=${materiales_db_name}
+      RETALES_IMAGE=${retales_image}
+      MATERIALES_IMAGE=${materiales_image}
+      IMAGE_TAG=${image_tag}
+      RETALES_WORKERS=${retales_workers}
+      MATERIALES_WORKERS=${materiales_workers}
+      DJANGO_SUPERUSER_USERNAME=${django_superuser_username}
+      DJANGO_SUPERUSER_EMAIL=${django_superuser_email}
+%{ for name, uri in secret_uris ~}
+      ${upper(replace(name, "-", "_"))}_URI=${uri}
+%{ endfor ~}
+  - path: /opt/retales/compose.yaml
+    encoding: b64
+    content: ${compose_b64}
+  - path: /opt/retales/db-init.sql
+    encoding: b64
+    content: ${db_init_b64}
+  - path: /opt/retales/start.sh
+    permissions: "0750"
+    encoding: b64
+    content: ${start_b64}
+
+runcmd:
+  - [systemctl, enable, --now, docker]
+  - [/opt/retales/start.sh]

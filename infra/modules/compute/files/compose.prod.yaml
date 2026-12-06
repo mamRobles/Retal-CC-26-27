@@ -1,0 +1,82 @@
+# Despliegue en la VM de Azure: imágenes de GHCR y sin contenedores de base de datos
+# (se usa PostgreSQL Flexible Server). Los valores vienen de /opt/retales/.env, que genera
+# start.sh: configuración no secreta (Terraform) + secretos leídos del Key Vault.
+name: retales
+
+services:
+  # Un solo uso: crea retales_user y materiales_user, dueños de su base (idempotente).
+  db-init:
+    image: postgres:17-alpine
+    restart: "no"
+    environment:
+      PGHOST: ${DB_HOST:?}
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: ${DB_ADMIN_USER:?}
+      PGPASSWORD: ${DB_ADMIN_PASSWORD:?}
+      PGSSLMODE: require
+      RETALES_DB_NAME: ${RETALES_DB_NAME:?}
+      MATERIALES_DB_NAME: ${MATERIALES_DB_NAME:?}
+      RETALES_DB_PASSWORD: ${RETALES_DB_PASSWORD:?}
+      MATERIALES_DB_PASSWORD: ${MATERIALES_DB_PASSWORD:?}
+    volumes:
+      - ./db-init.sql:/db-init.sql:ro
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/db-init.sql"]
+
+  materiales:
+    image: ${MATERIALES_IMAGE:?}:${IMAGE_TAG:?}
+    restart: unless-stopped
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "${MATERIALES_WORKERS:-1}"]
+    environment:
+      SECRET_KEY: ${MATERIALES_SECRET_KEY:?}
+      DEBUG: "0"
+      ALLOWED_HOSTS: materiales,localhost,127.0.0.1
+      DB_NAME: ${MATERIALES_DB_NAME:?}
+      DB_USER: materiales_user
+      DB_PASSWORD: ${MATERIALES_DB_PASSWORD:?}
+      DB_HOST: ${DB_HOST:?}
+      DB_PORT: "5432"
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?}
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Único servicio expuesto: puerto 80 de la VM → 8000 del contenedor.
+  retales:
+    image: ${RETALES_IMAGE:?}:${IMAGE_TAG:?}
+    restart: unless-stopped
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "${RETALES_WORKERS:-2}"]
+    ports:
+      - "80:8000"
+    environment:
+      SECRET_KEY: ${RETALES_SECRET_KEY:?}
+      DEBUG: "0"
+      ALLOWED_HOSTS: ${APP_FQDN:?},localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: http://${APP_FQDN:?}
+      DB_NAME: ${RETALES_DB_NAME:?}
+      DB_USER: retales_user
+      DB_PASSWORD: ${RETALES_DB_PASSWORD:?}
+      DB_HOST: ${DB_HOST:?}
+      DB_PORT: "5432"
+      MICROSERVICE_URL: http://materiales:8000
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?}
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME:-}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      materiales:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
