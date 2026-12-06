@@ -4,6 +4,8 @@ La infraestructura de Retales en Azure for students (región `spaincentral`) est
 
 ## Arquitectura
 
+Explicación sobre inconsistencia con Cloud native en el subapartado.
+
 ```mermaid
 flowchart LR
     U[Internet] -->|80| PIP[IP pública + FQDN]
@@ -27,6 +29,14 @@ flowchart LR
 - **Cómputo:** una VM Linux que al arrancar (cloud-init) instala Docker y levanta los contenedores publicados en GHCR.
 - **Persistencia:** PostgreSQL Flexible Server gestionado, sin acceso público y resuelto por una zona DNS privada, con una el patrón database per service.
 - **Secretos:** un Key Vault guarda las contraseñas y claves. La VM las lee al arrancar con su identidad administrada, que solo tiene permiso de lectura sobre ese vault.
+
+### Pero Mar... esto no es cloud native... ¿¿dónde quedó el nist????
+
+Ya sé que esto no es cloud native, pero tengo solo 100$ de créditos y me renta más desplegarlo sobre el equivalente de un IaaS porque hacer dos servidores flexible para los dos servidores sql y hacer dos vms costaría el doble de créditos durante ejecución y esto no es ni siquiera el despliegue continuo aún. El diseño es cloud native, el despliegue no porque no soy rica. Además, existe Azure Container Apps, pero NO PUEDO USARLO PORQUE ES KUBERNETES. ¿Entonces qué? Me tengo que aguantar con esto.
+
+### Pero Mar... el cloud... native......
+
+Ya, ya, ya lo sé. Yo tampoco estoy contenta. Lo voy a cambiar para el hito 4. Hasta entonces se va a quedar así. Para el hito 4 usará Azure Container Apps y reflejaré la modificación. Por ahora, el despliegue queda sobre una sola VM.
 
 ## Estructura del código
 
