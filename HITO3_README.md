@@ -85,13 +85,42 @@ La aplicación tarda unos minutos en responder después del `apply`, mientras cl
 ## Patrón Reconciler
 
 1. **Estado deseado:** tras `terraform apply`, la infraestructura coincide con el código.
-   <!-- CAPTURA: salida de terraform apply / reglas del NSG en el portal -->
+   <img width="523" height="153" alt="imagen" src="https://github.com/user-attachments/assets/52e29d34-b510-425a-b3a7-d5c9d493ba8b" />
+<img width="1631" height="300" alt="imagen" src="https://github.com/user-attachments/assets/10a48834-74d2-471c-bd2d-8e7d7046629e" />
+
 2. **Drift:** se modifica a mano una regla del NSG desde el portal de Azure.
-   <!-- CAPTURA: regla modificada en el portal -->
+   <img width="1640" height="298" alt="imagen" src="https://github.com/user-attachments/assets/f09df9df-838e-476a-bc6e-1fe6c47729dd" />
+
 3. **Observación:** `terraform plan` detecta la diferencia entre el código y la realidad.
-   <!-- TRAZA: salida de terraform plan -->
+
+
+   ```bash
+   # module.network.azurerm_network_security_group.public will be updated in-place
+   ```
+   ```bash
+  
+      ~ security_rule       = [
+          - { ...
+          - { ...}
+
+        Plan: 0 to add, 1 to change, 0 to destroy.
+        
+        ───────────────────────────────────────────────────────────────
+        
+        Note: You didn't use the -out option to save this plan, so
+        Terraform can't guarantee to take exactly these actions if you
+        run "terraform apply" now.
+        Releasing state lock. This may take a few moments...
+        Código de salida: 2
+    
+    ```
+
 4. **Reconciliación:** `terraform apply` devuelve el NSG al estado definido en el código.
-   <!-- TRAZA: salida de terraform apply -->
+
+   ```bash
+    Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+    ```
+<img width="1621" height="285" alt="imagen" src="https://github.com/user-attachments/assets/2122638f-be52-4e47-aa16-372699c406e7" />
 
 ## Destrucción
 
@@ -101,10 +130,8 @@ Para no consumir crédito entre sesiones, la infraestructura se destruye desde `
 terraform destroy
 ```
 
-<!-- TRAZA: salida final de terraform destroy ("Destroy complete!") -->
+```bash
+Releasing state lock. This may take a few moments...
 
-## Decisiones y limitaciones
-
-- **Sin zona de disponibilidad fija:** el tamaño de VM elegido no está disponible en todas las zonas para la suscripción de Azure for Students.
-- **Infraestructura inmutable:** cambiar la configuración de la VM (imagen, compose, scripts) la reemplaza entera en vez de modificarla. La IP pública y el FQDN se conservan porque son recursos separados.
-- **Recursos fuera del temario,** usados porque los exigen Azure o la seguridad de los secretos: `for_each`, variables efímeras, argumentos *write-only*, identidad administrada y `templatefile` para generar el cloud-init.
+Destroy complete! Resources: 27 destroyed.
+```
