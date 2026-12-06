@@ -46,7 +46,7 @@ variable "private_subnet_cidr" {
 }
 
 variable "admin_ip_cidr" {
-  description = "Tu IP pública en notación CIDR (recomendado /32). Única origen permitido para SSH."
+  description = "Tu IP pública en notación CIDR (recomendado /32). Único origen permitido para SSH."
   type        = string
 
   validation {
@@ -66,5 +66,130 @@ variable "postgres_private_dns_zone_name" {
       && !startswith(var.postgres_private_dns_zone_name, "privatelink.")
     )
     error_message = "Debe terminar en .postgres.database.azure.com y no empezar por privatelink. (eso es para Private Endpoints)."
+  }
+}
+
+# ── Base de datos ────────────────────────────────────────────────────
+variable "db_admin_login" {
+  description = "Usuario administrador del Flexible Server (no secreto)."
+  type        = string
+  default     = "retalesadmin"
+
+  validation {
+    condition = (
+      can(regex("^[a-z][a-z0-9_]{0,62}$", var.db_admin_login))
+      && !startswith(var.db_admin_login, "pg_")
+      && !contains(["azure_superuser", "azure_pg_admin", "admin", "administrator", "root", "guest", "public"], var.db_admin_login)
+    )
+    error_message = "Minúsculas/dígitos/_ empezando por letra, sin prefijo pg_ y sin nombres reservados de Azure."
+  }
+}
+
+variable "db_sku_name" {
+  description = "SKU del Flexible Server."
+  type        = string
+  default     = "B_Standard_B1ms"
+}
+
+variable "db_storage_mb" {
+  description = "Almacenamiento del Flexible Server en MB."
+  type        = number
+  default     = 32768
+}
+
+variable "db_names" {
+  description = "Bases de datos a crear (una por servicio)."
+  type        = set(string)
+  default     = ["retales_db", "materiales_db"]
+}
+
+# ── Secretos: efímeros (nunca en plan ni estado) ─────────────────────
+variable "secrets_version" {
+  description = "Súbelo (2, 3...) para rotar: Terraform reescribe los secretos write-only."
+  type        = number
+  default     = 1
+}
+
+variable "db_admin_password" {
+  description = "Contraseña del administrador de PostgreSQL."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.db_admin_password) >= 16 && can(regex("[A-Z]", var.db_admin_password)) && can(regex("[a-z]", var.db_admin_password)) && can(regex("[0-9]", var.db_admin_password)) && !can(regex("[/+=]", var.db_admin_password))
+    error_message = "Mínimo 16 caracteres con mayúsculas, minúsculas y dígitos, sin / + =."
+  }
+}
+
+variable "db_retales_password" {
+  description = "Contraseña de retales_user."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.db_retales_password) >= 16 && can(regex("[A-Z]", var.db_retales_password)) && can(regex("[a-z]", var.db_retales_password)) && can(regex("[0-9]", var.db_retales_password)) && !can(regex("[/+=]", var.db_retales_password))
+    error_message = "Mínimo 16 caracteres con mayúsculas, minúsculas y dígitos, sin / + =."
+  }
+}
+
+variable "db_materiales_password" {
+  description = "Contraseña de materiales_user."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.db_materiales_password) >= 16 && can(regex("[A-Z]", var.db_materiales_password)) && can(regex("[a-z]", var.db_materiales_password)) && can(regex("[0-9]", var.db_materiales_password)) && !can(regex("[/+=]", var.db_materiales_password))
+    error_message = "Mínimo 16 caracteres con mayúsculas, minúsculas y dígitos, sin / + =."
+  }
+}
+
+variable "retales_secret_key" {
+  description = "SECRET_KEY de Django (retales)."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.retales_secret_key) >= 50
+    error_message = "Mínimo 50 caracteres (recomendación de Django)."
+  }
+}
+
+variable "materiales_secret_key" {
+  description = "SECRET_KEY de Django (materiales)."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.materiales_secret_key) >= 50
+    error_message = "Mínimo 50 caracteres (recomendación de Django)."
+  }
+}
+
+variable "service_token" {
+  description = "Token compartido entre servicios (cabecera X-Service-Token)."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.service_token) >= 32
+    error_message = "Mínimo 32 caracteres."
+  }
+}
+
+variable "django_superuser_password" {
+  description = "Contraseña del superusuario de Django (retales)."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.django_superuser_password) >= 12
+    error_message = "Mínimo 12 caracteres."
   }
 }
