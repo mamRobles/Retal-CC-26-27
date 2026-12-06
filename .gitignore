@@ -267,3 +267,24 @@ lib*.pc
 /Release/
 /tmp_install/
 /portlock/
+
+#repomix
+repomix.config.json
+.repomixignore
+repomix-output.md
+
+# --- Terraform ---
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+infra/backend.hcl
