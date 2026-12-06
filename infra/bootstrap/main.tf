@@ -27,7 +27,7 @@ resource "azurerm_storage_account" "tfstate" {
 
 resource "azurerm_storage_container" "tfstate" {
   name                  = var.container_name
-  storage_account_id    = azurerm_storage_account.tfstate.id # azurerm 4.x: sustituye a storage_account_name
+  storage_account_id    = azurerm_storage_account.tfstate.id
   container_access_type = "private"
 }
 
@@ -37,5 +37,19 @@ resource "azurerm_storage_container" "tfstate" {
 resource "azurerm_role_assignment" "state_blob_contributor" {
   scope                = azurerm_storage_account.tfstate.id
   role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
+# Permiso de plano de datos para que Terraform (tu usuario) escriba los secretos del Key Vault
+# del proyecto. Vive aquí, y no en infra/, por dos motivos:
+#  1. Ciclo de vida: el Key Vault se destruye entre sesiones, pero este rol no; así cada
+#     apply de infra/ empieza con el permiso ya propagado (sin carrera de propagación RBAC).
+#  2. Scope de suscripción: el vault aún no existe cuando se crea el rol, y su nombre puede
+#     cambiar; el permiso se hereda hacia abajo a cualquier vault de la suscripción.
+# Soy Owner de la suscripción: podría concederme este rol en cualquier momento, así que no
+# gano privilegio real (Owner no lee secretos por sí solo, pero sí puede autoasignárselo).
+resource "azurerm_role_assignment" "kv_secrets_officer" {
+  scope                = "/subscriptions/${data.azurerm_client_config.current.subscription_id}"
+  role_definition_name = "Key Vault Secrets Officer"
   principal_id         = data.azurerm_client_config.current.object_id
 }
