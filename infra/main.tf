@@ -15,3 +15,18 @@ resource "azurerm_resource_group" "app" {
   location = var.location
   tags     = local.tags
 }
+
+module "network" {
+  source = "./modules/network"
+
+  name_prefix         = local.name_prefix
+  location            = azurerm_resource_group.app.location
+  resource_group_name = azurerm_resource_group.app.name # referencia: la red espera al RG
+  tags                = local.tags
+
+  vnet_address_space             = var.vnet_address_space
+  public_subnet_cidr             = var.public_subnet_cidr
+  private_subnet_cidr            = var.private_subnet_cidr
+  admin_ip_cidr                  = var.admin_ip_cidr
+  postgres_private_dns_zone_name = var.postgres_private_dns_zone_name
+}
