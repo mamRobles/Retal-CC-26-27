@@ -18,7 +18,8 @@ output "admin_login" {
   value       = azurerm_postgresql_flexible_server.this.administrator_login
 }
 
-output "database_names" {
-  description = "Bases de datos creadas."
-  value       = sort([for db in azurerm_postgresql_flexible_server_database.this : db.name])
+# Sale de los recursos de base de datos: quien lo use espera a que existan.
+output "databases" {
+  description = "Bases de datos creadas (clave = valor = nombre)."
+  value       = { for k, db in azurerm_postgresql_flexible_server_database.this : k => db.name }
 }

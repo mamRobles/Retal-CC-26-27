@@ -193,3 +193,79 @@ variable "django_superuser_password" {
     error_message = "Mínimo 12 caracteres."
   }
 }
+
+# ── Cómputo ──────────────────────────────────────────────────────────
+variable "vm_size" {
+  description = "Tamaño de la VM (reserva si no hay capacidad: Standard_B2als_v2)."
+  type        = string
+  default     = "Standard_B2ats_v2"
+}
+
+variable "vm_admin_username" {
+  description = "Usuario administrador de la VM (solo acceso por clave SSH)."
+  type        = string
+  default     = "azureuser"
+
+  validation {
+    condition     = !contains(["admin", "administrator", "root", "guest", "user", "test"], var.vm_admin_username)
+    error_message = "Azure no permite ese nombre de usuario."
+  }
+}
+
+variable "ssh_public_key_path" {
+  description = "Ruta a tu clave pública SSH (no es secreta)."
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}
+
+variable "retales_image" {
+  description = "Imagen de retales en GHCR (sin etiqueta)."
+  type        = string
+  default     = "ghcr.io/mamrobles/retales"
+}
+
+variable "materiales_image" {
+  description = "Imagen de materiales en GHCR (sin etiqueta)."
+  type        = string
+  default     = "ghcr.io/mamrobles/materiales"
+}
+
+variable "image_tag" {
+  description = "Etiqueta de ambas imágenes (en el hito 4: sha-<commit> desde el pipeline)."
+  type        = string
+  default     = "latest"
+}
+
+variable "retales_workers" {
+  description = "Workers de gunicorn de retales (1 GiB de RAM: pocos)."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.retales_workers >= 1
+    error_message = "Al menos 1 worker."
+  }
+}
+
+variable "materiales_workers" {
+  description = "Workers de gunicorn de materiales."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.materiales_workers >= 1
+    error_message = "Al menos 1 worker."
+  }
+}
+
+variable "django_superuser_username" {
+  description = "Usuario del superusuario de Django (no secreto)."
+  type        = string
+  default     = "admin"
+}
+
+variable "django_superuser_email" {
+  description = "Email del superusuario de Django (obligatorio para createsuperuser --noinput)."
+  type        = string
+  default     = "admin@example.com"
+}

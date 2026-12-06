@@ -64,8 +64,7 @@ module "database" {
   resource_group_name = azurerm_resource_group.app.name
   tags                = local.tags
 
-  # Ambos outputs salen de recursos "finales" de la red (subred delegada y ENLACE DNS):
-  # el servidor espera a que la zona esté enlazada a la VNet sin depends_on.
+  # Ambos outputs salen de recursos "finales" de la red (subred delegada y ENLACE DNS).
   delegated_subnet_id = module.network.private_subnet_id
   private_dns_zone_id = module.network.private_dns_zone_id
 
@@ -75,4 +74,37 @@ module "database" {
   admin_login      = var.db_admin_login
   admin_password   = var.db_admin_password # efímera → administrator_password_wo
   password_version = var.secrets_version
+}
+
+module "compute" {
+  source = "./modules/compute"
+
+  name_prefix         = local.name_prefix
+  name_suffix         = local.name_suffix
+  location            = azurerm_resource_group.app.location
+  resource_group_name = azurerm_resource_group.app.name
+  tags                = local.tags
+
+  subnet_id      = module.network.public_subnet_id # sale de la asociación NSG: la NIC espera al NSG
+  vm_size        = var.vm_size
+  admin_username = var.vm_admin_username
+  ssh_public_key = file(pathexpand(var.ssh_public_key_path))
+
+  # Identidad y URIs de los secretos (no sus valores): la VM espera a que existan.
+  identity_id        = module.secrets.vm_identity_id
+  identity_client_id = module.secrets.vm_identity_client_id
+  secret_uris        = module.secrets.secret_uris
+
+  # Host y nombres de las bases: la VM espera a que existan servidor y bases.
+  db_host       = module.database.fqdn
+  db_admin_user = module.database.admin_login
+  databases     = module.database.databases
+
+  retales_image             = var.retales_image
+  materiales_image          = var.materiales_image
+  image_tag                 = var.image_tag
+  retales_workers           = var.retales_workers
+  materiales_workers        = var.materiales_workers
+  django_superuser_username = var.django_superuser_username
+  django_superuser_email    = var.django_superuser_email
 }

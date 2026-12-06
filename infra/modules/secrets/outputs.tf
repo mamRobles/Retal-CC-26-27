@@ -17,3 +17,9 @@ output "vm_identity_client_id" {
   description = "client_id de la identidad (lo usa la VM al pedir token al IMDS)."
   value       = azurerm_user_assigned_identity.vm.client_id
 }
+
+# Direcciones de los secretos (NO sus valores). Quien las use espera a que existan.
+output "secret_uris" {
+  description = "URI sin versión de cada secreto, por nombre."
+  value       = { for name, s in azurerm_key_vault_secret.this : name => s.versionless_id }
+}

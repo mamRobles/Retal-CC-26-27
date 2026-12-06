@@ -21,6 +21,12 @@ resource "azurerm_postgresql_flexible_server" "this" {
   auto_grow_enabled            = false
 
   tags = var.tags
+
+  # Azure asigna la zona al crear el servidor (no la fijamos). Sin esto, cada plan
+  # propondría "zone = X -> null": un drift falso que rompería plan -detailed-exitcode.
+  lifecycle {
+    ignore_changes = [zone]
+  }
 }
 
 # SSL obligatorio declarado en código: si alguien lo apaga en el portal, plan lo detecta.
