@@ -14,6 +14,10 @@ output "public_subnet_id" {
   description = "ID de la subred pública, ya protegida por el NSG."
   value       = azurerm_subnet_network_security_group_association.public.subnet_id
 }
+output "materiales_subnet_id" {
+  description = "ID de la subred de materiales, ya protegida por su NSG."
+  value       = azurerm_subnet_network_security_group_association.materiales.subnet_id
+}
 
 output "private_subnet_id" {
   description = "ID de la subred privada delegada a PostgreSQL."

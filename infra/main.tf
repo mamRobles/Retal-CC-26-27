@@ -1,6 +1,7 @@
 locals {
-  name_prefix = "${var.project}-${var.env}"
-  name_suffix = substr(sha1(var.subscription_id), 0, 6) # nombres únicos globales, estable entre destroy/apply
+  name_prefix       = "${var.project}-${var.env}"
+  materiales_prefix = "materiales-${var.env}"
+  name_suffix       = substr(sha1(var.subscription_id), 0, 6) # nombres únicos globales, estable entre destroy/apply
 
   tags = {
     project    = var.project
@@ -26,13 +27,15 @@ module "network" {
 
   vnet_address_space             = var.vnet_address_space
   public_subnet_cidr             = var.public_subnet_cidr
+  materiales_subnet_cidr         = var.materiales_subnet_cidr
   private_subnet_cidr            = var.private_subnet_cidr
   admin_ip_cidr                  = var.admin_ip_cidr
   postgres_private_dns_zone_name = var.postgres_private_dns_zone_name
 }
 
 # Key Vault + secretos write-only + identidad de la VM con permiso de solo lectura.
-module "secrets" {
+# Un Key Vault y una identidad por servicio: cada VM solo puede leer los suyos.
+module "secrets_retales" {
   source = "./modules/secrets"
 
   name_prefix         = local.name_prefix
@@ -42,16 +45,35 @@ module "secrets" {
   tags                = local.tags
 
   secrets_version = var.secrets_version
+  secret_names    = ["db-admin-password", "db-password", "secret-key", "service-token", "django-superuser-password"]
 
   # Mapa efímero: nunca se guarda en el plan ni en el estado.
   secret_values = {
-    "db-admin-password"         = var.db_admin_password
-    "retales-db-password"       = var.db_retales_password
-    "materiales-db-password"    = var.db_materiales_password
-    "retales-secret-key"        = var.retales_secret_key
-    "materiales-secret-key"     = var.materiales_secret_key
+    "db-admin-password"         = var.db_retales_admin_password
+    "db-password"               = var.db_retales_password
+    "secret-key"                = var.retales_secret_key
     "service-token"             = var.service_token
     "django-superuser-password" = var.django_superuser_password
+  }
+}
+
+module "secrets_materiales" {
+  source = "./modules/secrets"
+
+  name_prefix         = local.materiales_prefix
+  name_suffix         = local.name_suffix
+  location            = azurerm_resource_group.app.location
+  resource_group_name = azurerm_resource_group.app.name
+  tags                = local.tags
+
+  secrets_version = var.secrets_version
+  secret_names    = ["db-admin-password", "db-password", "secret-key", "service-token"]
+
+  secret_values = {
+    "db-admin-password" = var.db_materiales_admin_password
+    "db-password"       = var.db_materiales_password
+    "secret-key"        = var.materiales_secret_key
+    "service-token"     = var.service_token # el mismo que retales: es la clave que comparten
   }
 }
 
@@ -72,7 +94,7 @@ module "database" {
   storage_mb       = var.db_storage_mb
   db_names         = var.db_names
   admin_login      = var.db_admin_login
-  admin_password   = var.db_admin_password # efímera → administrator_password_wo
+  admin_password   = var.db_retales_admin_password # efímera -> administrator_password_wo
   password_version = var.secrets_version
 }
 
@@ -91,9 +113,9 @@ module "compute" {
   ssh_public_key = file(pathexpand(var.ssh_public_key_path))
 
   # Identidad y URIs de los secretos (no sus valores): la VM espera a que existan.
-  identity_id        = module.secrets.vm_identity_id
-  identity_client_id = module.secrets.vm_identity_client_id
-  secret_uris        = module.secrets.secret_uris
+  identity_id        = module.secrets_retales.vm_identity_id
+  identity_client_id = module.secrets_retales.vm_identity_client_id
+  secret_uris        = module.secrets_retales.secret_uris
 
   # Host y nombres de las bases: la VM espera a que existan servidor y bases.
   db_host       = module.database.fqdn

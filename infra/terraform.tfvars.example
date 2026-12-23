@@ -4,5 +4,5 @@ admin_ip_cidr   = "203.0.113.10/32"                      # curl -4 -s https://if
 
 # Secretos: NO se escriben a mano. Se generan con el comando openssl del README,
 # que los añade al final de terraform.tfvars sin mostrarlos en pantalla:
-# db_admin_password, db_retales_password, db_materiales_password,
+# db_retales_admin_password, db_materiales_admin_password, db_retales_password, db_materiales_password,
 # retales_secret_key, materiales_secret_key, service_token, django_superuser_password

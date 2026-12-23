@@ -39,6 +39,11 @@ variable "public_subnet_cidr" {
   default     = "10.20.1.0/24"
 }
 
+variable "materiales_subnet_cidr" {
+  description = "CIDR de la subred de la VM de materiales (sin IP pública)."
+  type        = string
+  default     = "10.20.3.0/24"
+}
 variable "private_subnet_cidr" {
   description = "CIDR de la subred privada (PostgreSQL Flexible Server)."
   type        = string
@@ -110,14 +115,26 @@ variable "secrets_version" {
   default     = 1
 }
 
-variable "db_admin_password" {
-  description = "Contraseña del administrador de PostgreSQL."
+variable "db_retales_admin_password" {
+  description = "Contraseña del administrador del PostgreSQL de retales."
   type        = string
   sensitive   = true
   ephemeral   = true
 
   validation {
-    condition     = length(var.db_admin_password) >= 16 && can(regex("[A-Z]", var.db_admin_password)) && can(regex("[a-z]", var.db_admin_password)) && can(regex("[0-9]", var.db_admin_password)) && !can(regex("[/+=]", var.db_admin_password))
+    condition     = length(var.db_retales_admin_password) >= 16 && can(regex("[A-Z]", var.db_retales_admin_password)) && can(regex("[a-z]", var.db_retales_admin_password)) && can(regex("[0-9]", var.db_retales_admin_password)) && !can(regex("[/+=]", var.db_retales_admin_password))
+    error_message = "Mínimo 16 caracteres con mayúsculas, minúsculas y dígitos, sin / + =."
+  }
+}
+
+variable "db_materiales_admin_password" {
+  description = "Contraseña del administrador del PostgreSQL de materiales."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.db_materiales_admin_password) >= 16 && can(regex("[A-Z]", var.db_materiales_admin_password)) && can(regex("[a-z]", var.db_materiales_admin_password)) && can(regex("[0-9]", var.db_materiales_admin_password)) && !can(regex("[/+=]", var.db_materiales_admin_password))
     error_message = "Mínimo 16 caracteres con mayúsculas, minúsculas y dígitos, sin / + =."
   }
 }

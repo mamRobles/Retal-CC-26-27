@@ -1,18 +1,5 @@
 data "azurerm_client_config" "current" {}
 
-locals {
-  # Conjunto ESTÁTICO: for_each no puede iterar sobre un valor efímero (Terraform no lo
-  # guarda, así que no podría saber qué instancias existen). Los valores se buscan por clave.
-  secret_names = toset([
-    "db-admin-password",
-    "retales-db-password",
-    "materiales-db-password",
-    "retales-secret-key",
-    "materiales-secret-key",
-    "service-token",
-    "django-superuser-password",
-  ])
-}
 
 resource "azurerm_key_vault" "this" {
   name                = "kv-${var.name_prefix}-${var.name_suffix}" # 21 caracteres con retales-dev
@@ -31,7 +18,7 @@ resource "azurerm_key_vault" "this" {
 # value_wo: el valor viaja a Azure en el apply y Terraform lo descarta (ni plan ni estado).
 # value_wo_version: lo único que se guarda; al subirlo, Terraform vuelve a escribir el valor.
 resource "azurerm_key_vault_secret" "this" {
-  for_each = local.secret_names
+  for_each = var.secret_names
 
   name             = each.key
   key_vault_id     = azurerm_key_vault.this.id # referencia → espera al vault

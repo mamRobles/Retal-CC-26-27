@@ -34,6 +34,11 @@ variable "secrets_version" {
   type        = number
 }
 
+variable "secret_names" {
+  description = "Nombres de los secretos del servicio."
+  type        = set(string)
+}
+
 variable "secret_values" {
   description = "Valores de los secretos, indexados por nombre del secreto."
   type        = map(string)

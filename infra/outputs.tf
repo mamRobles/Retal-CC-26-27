@@ -3,9 +3,12 @@ output "resource_group_name" {
   value       = azurerm_resource_group.app.name
 }
 
-output "key_vault_name" {
-  description = "Nombre del Key Vault con los secretos de la aplicación."
-  value       = module.secrets.key_vault_name
+output "key_vault_names" {
+  description = "Nombre del Key Vault de cada servicio."
+  value = {
+    retales    = module.secrets_retales.key_vault_name
+    materiales = module.secrets_materiales.key_vault_name
+  }
 }
 
 output "db_host" {

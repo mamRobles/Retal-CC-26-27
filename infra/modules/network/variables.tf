@@ -28,6 +28,11 @@ variable "public_subnet_cidr" {
   type        = string
 }
 
+variable "materiales_subnet_cidr" {
+  description = "CIDR de la subred de la VM de materiales (sin IP pública)."
+  type        = string
+}
+
 variable "private_subnet_cidr" {
   description = "CIDR de la subred privada delegada a PostgreSQL Flexible Server."
   type        = string

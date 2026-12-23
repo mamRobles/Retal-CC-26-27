@@ -128,3 +128,47 @@ resource "azurerm_private_dns_zone_virtual_network_link" "postgres" {
   registration_enabled = false
   tags                 = var.tags
 }
+resource "azurerm_subnet" "materiales" {
+  name                 = "snet-${var.name_prefix}-materiales"
+  resource_group_name  = var.resource_group_name
+  virtual_network_name = azurerm_virtual_network.this.name
+  address_prefixes     = [var.materiales_subnet_cidr] # 10.20.3.0/24
+
+  default_outbound_access_enabled = true # solo salida: Docker, GHCR y Key Vault
+}
+# NSG de materiales: solo entra retales, y solo al puerto 8000
+resource "azurerm_network_security_group" "materiales" {
+  name                = "nsg-${var.name_prefix}-materiales"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+
+  security_rule {
+    name                       = "Allow-API-Retales"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "8000"
+    source_address_prefix      = var.public_subnet_cidr
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "Deny-All-Inbound"
+    priority                   = 4096
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "materiales" {
+  subnet_id                 = azurerm_subnet.materiales.id
+  network_security_group_id = azurerm_network_security_group.materiales.id
+}
