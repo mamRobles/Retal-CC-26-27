@@ -8,8 +8,6 @@ cd /opt/retales
 # shellcheck source=/dev/null
 source ./config.env   # IDENTITY_CLIENT_ID y <SECRETO>_URI
 
-SECRETOS="DB_ADMIN_PASSWORD RETALES_DB_PASSWORD MATERIALES_DB_PASSWORD RETALES_SECRET_KEY MATERIALES_SECRET_KEY SERVICE_TOKEN DJANGO_SUPERUSER_PASSWORD"
-
 pedir_token() {
   curl -sf -H "Metadata: true" \
     "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https%3A%2F%2Fvault.azure.net&client_id=${IDENTITY_CLIENT_ID}" \

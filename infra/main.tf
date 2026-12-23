@@ -77,7 +77,8 @@ module "secrets_materiales" {
   }
 }
 
-module "database" {
+# Un servidor PostgreSQL por servicio (database per service).
+module "database_retales" {
   source = "./modules/database"
 
   name_prefix         = local.name_prefix
@@ -92,13 +93,33 @@ module "database" {
 
   sku_name         = var.db_sku_name
   storage_mb       = var.db_storage_mb
-  db_names         = var.db_names
+  db_names         = ["retales_db"]
   admin_login      = var.db_admin_login
-  admin_password   = var.db_retales_admin_password # efímera -> administrator_password_wo
+  admin_password   = var.db_retales_admin_password # efímera → administrator_password_wo
   password_version = var.secrets_version
 }
 
-module "compute" {
+module "database_materiales" {
+  source = "./modules/database"
+
+  name_prefix         = local.materiales_prefix
+  name_suffix         = local.name_suffix
+  location            = azurerm_resource_group.app.location
+  resource_group_name = azurerm_resource_group.app.name
+  tags                = local.tags
+
+  delegated_subnet_id = module.network.private_subnet_id
+  private_dns_zone_id = module.network.private_dns_zone_id
+
+  sku_name         = var.db_sku_name
+  storage_mb       = var.db_storage_mb
+  db_names         = ["materiales_db"]
+  admin_login      = var.db_admin_login
+  admin_password   = var.db_materiales_admin_password
+  password_version = var.secrets_version
+}
+# Una VM por servicio. Entre ellas solo hay una llamada HTTP: retales → materiales:8000.
+module "compute_retales" {
   source = "./modules/compute"
 
   name_prefix         = local.name_prefix
@@ -107,26 +128,60 @@ module "compute" {
   resource_group_name = azurerm_resource_group.app.name
   tags                = local.tags
 
-  subnet_id      = module.network.public_subnet_id # sale de la asociación NSG: la NIC espera al NSG
-  vm_size        = var.vm_size
-  admin_username = var.vm_admin_username
-  ssh_public_key = file(pathexpand(var.ssh_public_key_path))
+  subnet_id         = module.network.public_subnet_id # sale de la asociación NSG: la NIC espera al NSG
+  public_ip_enabled = true
+  vm_size           = var.vm_size
+  admin_username    = var.vm_admin_username
+  ssh_public_key    = file(pathexpand(var.ssh_public_key_path))
 
   # Identidad y URIs de los secretos (no sus valores): la VM espera a que existan.
   identity_id        = module.secrets_retales.vm_identity_id
   identity_client_id = module.secrets_retales.vm_identity_client_id
   secret_uris        = module.secrets_retales.secret_uris
 
-  # Host y nombres de las bases: la VM espera a que existan servidor y bases.
-  db_host       = module.database.fqdn
-  db_admin_user = module.database.admin_login
-  databases     = module.database.databases
+  # Host y nombre de la base: la VM espera a que existan servidor y base.
+  db_host       = module.database_retales.fqdn
+  db_admin_user = module.database_retales.admin_login
+  db_name       = module.database_retales.databases["retales_db"]
+  db_user       = "retales_user"
 
-  retales_image             = var.retales_image
-  materiales_image          = var.materiales_image
-  image_tag                 = var.image_tag
-  retales_workers           = var.retales_workers
-  materiales_workers        = var.materiales_workers
-  django_superuser_username = var.django_superuser_username
-  django_superuser_email    = var.django_superuser_email
+  app_image = var.retales_image
+  image_tag = var.image_tag
+  app_port  = 80
+  workers   = var.retales_workers
+  extra_env = {
+    MICROSERVICE_URL          = "http://${module.compute_materiales.private_ip}:8000"
+    DJANGO_SUPERUSER_USERNAME = var.django_superuser_username
+    DJANGO_SUPERUSER_EMAIL    = var.django_superuser_email
+  }
+}
+
+module "compute_materiales" {
+  source = "./modules/compute"
+
+  name_prefix         = local.materiales_prefix
+  name_suffix         = local.name_suffix
+  location            = azurerm_resource_group.app.location
+  resource_group_name = azurerm_resource_group.app.name
+  tags                = local.tags
+
+  subnet_id         = module.network.materiales_subnet_id
+  public_ip_enabled = false
+  vm_size           = var.vm_size
+  admin_username    = var.vm_admin_username
+  ssh_public_key    = file(pathexpand(var.ssh_public_key_path))
+
+  identity_id        = module.secrets_materiales.vm_identity_id
+  identity_client_id = module.secrets_materiales.vm_identity_client_id
+  secret_uris        = module.secrets_materiales.secret_uris
+
+  db_host       = module.database_materiales.fqdn
+  db_admin_user = module.database_materiales.admin_login
+  db_name       = module.database_materiales.databases["materiales_db"]
+  db_user       = "materiales_user"
+
+  app_image = var.materiales_image
+  image_tag = var.image_tag
+  app_port  = 8000
+  workers   = var.materiales_workers
 }
