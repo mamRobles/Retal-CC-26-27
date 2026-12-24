@@ -185,3 +185,26 @@ module "compute_materiales" {
   app_port  = 8000
   workers   = var.materiales_workers
 }
+
+# ── Permisos de GitHub Actions, solo en este resource group ──────────
+# La identidad la crea infra/bootstrap/; aquí solo se consulta.
+data "azurerm_user_assigned_identity" "github" {
+  name                = "id-retales-github"
+  resource_group_name = "rg-retales-tfstate"
+}
+
+# terraform plan refresca los secretos del Key Vault, así que necesita leerlos.
+resource "azurerm_role_assignment" "github_secrets_user" {
+  scope                = azurerm_resource_group.app.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = data.azurerm_user_assigned_identity.github.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Despliegue: ejecutar comandos en las VMs (rol a medida del bootstrap).
+resource "azurerm_role_assignment" "github_deploy" {
+  scope                = azurerm_resource_group.app.id
+  role_definition_name = "Retales Deploy"
+  principal_id         = data.azurerm_user_assigned_identity.github.principal_id
+  principal_type       = "ServicePrincipal"
+}
