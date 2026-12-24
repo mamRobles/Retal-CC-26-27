@@ -21,3 +21,7 @@ output "backend_hcl" {
     use_azuread_auth     = true
   EOT
 }
+output "github_client_id" {
+  description = "client_id de la identidad de GitHub Actions."
+  value       = azurerm_user_assigned_identity.github.client_id
+}

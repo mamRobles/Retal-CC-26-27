@@ -102,12 +102,6 @@ variable "db_storage_mb" {
   default     = 32768
 }
 
-variable "db_names" {
-  description = "Bases de datos a crear (una por servicio)."
-  type        = set(string)
-  default     = ["retales_db", "materiales_db"]
-}
-
 # ── Secretos: efímeros (nunca en plan ni estado) ─────────────────────
 variable "secrets_version" {
   description = "Súbelo (2, 3...) para rotar: Terraform reescribe los secretos write-only."

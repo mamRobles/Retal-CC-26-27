@@ -67,48 +67,43 @@ variable "db_admin_user" {
   description = "Usuario administrador de PostgreSQL."
   type        = string
 }
-
-variable "databases" {
-  description = "Bases de datos creadas (deben incluir retales_db y materiales_db)."
-  type        = map(string)
-
-  validation {
-    condition     = contains(keys(var.databases), "retales_db") && contains(keys(var.databases), "materiales_db")
-    error_message = "Faltan las bases retales_db o materiales_db."
-  }
-}
-
-variable "retales_image" {
-  description = "Imagen de retales (sin etiqueta)."
+variable "db_name" {
+  description = "Base de datos del servicio."
   type        = string
 }
 
-variable "materiales_image" {
-  description = "Imagen de materiales (sin etiqueta)."
+variable "db_user" {
+  description = "Usuario de PostgreSQL del servicio (lo crea db-init)."
+  type        = string
+}
+
+variable "public_ip_enabled" {
+  description = "Si la VM tiene IP pública y FQDN."
+  type        = bool
+}
+
+variable "app_port" {
+  description = "Puerto de la VM en el que se publica el contenedor."
+  type        = number
+}
+
+variable "app_image" {
+  description = "Imagen del servicio (sin etiqueta)."
   type        = string
 }
 
 variable "image_tag" {
-  description = "Etiqueta de las imágenes."
+  description = "Etiqueta con la que arranca una VM recién creada."
   type        = string
 }
 
-variable "retales_workers" {
-  description = "Workers de gunicorn de retales."
+variable "workers" {
+  description = "Workers de gunicorn."
   type        = number
 }
 
-variable "materiales_workers" {
-  description = "Workers de gunicorn de materiales."
-  type        = number
-}
-
-variable "django_superuser_username" {
-  description = "Usuario del superusuario de Django."
-  type        = string
-}
-
-variable "django_superuser_email" {
-  description = "Email del superusuario de Django."
-  type        = string
+variable "extra_env" {
+  description = "Configuración NO secreta propia de un solo servicio."
+  type        = map(string)
+  default     = {}
 }

@@ -11,22 +11,25 @@ output "key_vault_names" {
   }
 }
 
-output "db_host" {
-  description = "FQDN privado del PostgreSQL Flexible Server (solo resuelve dentro de la VNet)."
-  value       = module.database.fqdn
+output "db_hosts" {
+  description = "FQDN privado del PostgreSQL de cada servicio (solo resuelve dentro de la VNet)."
+  value = {
+    retales    = module.database_retales.fqdn
+    materiales = module.database_materiales.fqdn
+  }
 }
 
 output "public_ip" {
   description = "IP pública de la VM."
-  value       = module.compute.public_ip
+  value       = module.compute_retales.public_ip
 }
 
 output "app_url" {
   description = "URL pública de la aplicación."
-  value       = "http://${module.compute.fqdn}"
+  value       = "http://${module.compute_retales.fqdn}"
 }
 
 output "ssh_command" {
   description = "Comando para entrar en la VM (solo desde admin_ip_cidr)."
-  value       = "ssh ${var.vm_admin_username}@${module.compute.fqdn}"
+  value       = "ssh ${var.vm_admin_username}@${module.compute_retales.fqdn}"
 }

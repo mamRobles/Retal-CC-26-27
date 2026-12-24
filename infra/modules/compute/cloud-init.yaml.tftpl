@@ -17,18 +17,19 @@ write_files:
     permissions: "0600"
     content: |
       IDENTITY_CLIENT_ID=${identity_client_id}
-      APP_FQDN=${app_fqdn}
+      APP_HOST=${app_host}
+      APP_PORT=${app_port}
+      APP_IMAGE=${app_image}
+      IMAGE_TAG=${image_tag}
+      WORKERS=${workers}
       DB_HOST=${db_host}
       DB_ADMIN_USER=${db_admin_user}
-      RETALES_DB_NAME=${retales_db_name}
-      MATERIALES_DB_NAME=${materiales_db_name}
-      RETALES_IMAGE=${retales_image}
-      MATERIALES_IMAGE=${materiales_image}
-      IMAGE_TAG=${image_tag}
-      RETALES_WORKERS=${retales_workers}
-      MATERIALES_WORKERS=${materiales_workers}
-      DJANGO_SUPERUSER_USERNAME=${django_superuser_username}
-      DJANGO_SUPERUSER_EMAIL=${django_superuser_email}
+      DB_NAME=${db_name}
+      DB_USER=${db_user}
+%{ for name, value in extra_env ~}
+      ${name}=${value}
+%{ endfor ~}
+      SECRETOS="${join(" ", [for name in keys(secret_uris) : upper(replace(name, "-", "_"))])}"
 %{ for name, uri in secret_uris ~}
       ${upper(replace(name, "-", "_"))}_URI=${uri}
 %{ endfor ~}

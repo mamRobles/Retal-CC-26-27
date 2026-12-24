@@ -51,3 +51,12 @@ variable "tags" {
     managed_by = "terraform"
   }
 }
+variable "github_oidc_subject" {
+  description = "Subject del token OIDC de GitHub Actions (repo y rama main)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^repo:.+/.+:ref:refs/heads/main$", var.github_oidc_subject))
+    error_message = "Debe tener la forma repo:<dueño>/<repo>:ref:refs/heads/main."
+  }
+}
